@@ -1,0 +1,17 @@
+spring:
+  data:
+    mongodb:
+      uri:
+      auto-index-creation: true
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username:
+    password:
+    properties:
+      mail:
+        smtp:
+          auth:
+          starttls:
+            enable:

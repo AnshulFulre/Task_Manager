@@ -1,5 +1,6 @@
 package com.project_todo.todo_application.entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -20,8 +21,10 @@ public class Task {
 
     private String task;
 
+    @JsonFormat(pattern = "dd/MM/yyyy")
     private LocalDate assignDate;
 
+    @JsonFormat(pattern = "dd/MM/yyyy")
     private LocalDate deadline;
 
     private boolean isCompleted = false;

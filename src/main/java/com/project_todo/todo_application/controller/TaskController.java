@@ -8,6 +8,8 @@ import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -24,8 +26,10 @@ public class TaskController {
     @Autowired
     UserService userService;
 
-    @GetMapping("{username}")
-    public ResponseEntity<List<Task>> getAllTasksOfUser(@PathVariable String username){
+    @GetMapping
+    public ResponseEntity<List<Task>> getAllTasksOfUser(){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
         User user = userService.getUserByUsername(username);
         List<Task> allTask = user.getTasks();
 
@@ -37,14 +41,28 @@ public class TaskController {
 
     @GetMapping("id/{id}")
     public ResponseEntity<Task> getTask(@PathVariable ObjectId id){
-        Optional<Task> task = taskService.getById(id);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
 
-        return task.map(entry -> new ResponseEntity<>(entry, HttpStatus.OK)).orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        User user = userService.getUserByUsername(username);
+        List<Task> list = user.getTasks().stream().filter(x -> x.getId().equals(id)).toList();
+
+        if(!list.isEmpty()){
+            Optional<Task> task = taskService.getById(id);
+
+            if(task.isPresent()){
+                return new ResponseEntity<>(task.get(), HttpStatus.OK);
+            }
+        }
+
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
-    @PostMapping("{username}")
-    public ResponseEntity<Task> createTask(@RequestBody Task task, @PathVariable String username){
+    @PostMapping
+     public ResponseEntity<Task> createTask(@RequestBody Task task){
         try{
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String username = authentication.getName();
             taskService.saveTask(task, username);
             return new ResponseEntity<>(task, HttpStatus.CREATED);
         } catch (Exception e) {
@@ -52,20 +70,32 @@ public class TaskController {
         }
     }
 
-    @DeleteMapping("{username}/{id}")
-    public ResponseEntity<?> deleteTask(@PathVariable ObjectId id, @PathVariable String username){
-        taskService.deleteById(id,username);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    @DeleteMapping("id/{id}")
+    public ResponseEntity<?> deleteTask(@PathVariable ObjectId id){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        boolean removed = taskService.deleteById(id, username);
+        if(removed){
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+        }else {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
     }
 
-    @PutMapping("{username}/{id}")
+    @PutMapping("id/{id}")
     public ResponseEntity<Task> updateTask(
             @PathVariable ObjectId id,
-            @RequestBody Task task,
-            @PathVariable String username
+            @RequestBody Task task
     ){
-        Task old = taskService.getById(id).orElse(null);
-        if(old != null){
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+
+        User user = userService.getUserByUsername(username);
+        List<Task> list = user.getTasks().stream().filter(x -> x.getId().equals(id)).toList();
+
+        if(!list.isEmpty()){
+            Task old = list.get(0);
+
             old.setTask(task.getTask() != null && !task.getTask().equals("") ? task.getTask() : old.getTask());
             old.setCompleted(task.isCompleted());
             old.setDeadline(task.getDeadline() != null ? task.getDeadline() : old.getDeadline());

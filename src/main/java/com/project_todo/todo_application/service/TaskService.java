@@ -52,10 +52,20 @@ public class TaskService {
         return taskRepository.findById(id);
     }
 
-    public void deleteById(ObjectId id, String username) {
-        User user = userService.getUserByUsername(username);
-        user.getTasks().removeIf(x -> x.getId().equals(id));
-        userService.saveUser(user);
-        taskRepository.deleteById(id);
+    @Transactional
+    public boolean deleteById(ObjectId id, String username) {
+        boolean removed = false;
+        try {
+            User user = userService.getUserByUsername(username);
+            removed = user.getTasks().removeIf(x -> x.getId().equals(id));
+            if(removed){
+                userService.saveUser(user);
+                taskRepository.deleteById(id);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("An error occurred while deleting the task"+e);
+        }
+
+        return removed;
     }
 }

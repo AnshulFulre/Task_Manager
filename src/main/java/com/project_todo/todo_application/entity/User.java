@@ -25,6 +25,12 @@ public class User {
     @NonNull
     private String password;
 
+    private String email;
+    private boolean notify = true;
+
+
     @DBRef
     private List<Task> tasks = new ArrayList<>();
+
+    private List<String> roles;
 }
